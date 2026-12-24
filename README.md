@@ -56,120 +56,124 @@
 
 ### 1. High-Level System Architecture
 
-```mermaid
-flowchart TB
-    subgraph Browser["Browser Runtime & Native APIs"]
-        CANVAS["Canvas 2D API<br/>(Snowfall + PNG Export)"]
-        WEBAUDIO["Web Audio API<br/>(Oscillators + ConvolverNode)"]
-        STORAGE["localStorage<br/>(Guestbook Entries)"]
-        SHARE["Web Share / Clipboard /<br/>History URL API"]
-        MEDIA["matchMedia<br/>(prefers-reduced-motion)"]
-    end
-
-    subgraph Core["Application Shell (src/)"]
-        MAIN["src/main.tsx"] --> APP["src/App.tsx<br/>(Global State + Lenis + ScrollTrigger)"]
-        HOOK["usePrefersReducedMotion.ts"] --> APP
-        DATA["src/data/menu.ts<br/>(Items, Hours, MERRY20)"] --> APP
-    end
-
-    subgraph Overlays["Persistent Ambient Overlays"]
-        SNOW["SnowfallOverlay.tsx"]
-        MUSIC["AmbientMusicToggle.tsx"]
-    end
-
-    subgraph Sections["Single-Page Sections"]
-        HDR["Header.tsx"]
-        HERO["HeroSection.tsx"]
-        MENU["MenuSection.tsx"]
-        GIFT["GiftSection.tsx"]
-        EXP["ExperienceSection.tsx"]
-        GB["GuestbookSection.tsx"]
-        PC["PostcardSection.tsx"]
-        FTR["FooterSection.tsx"]
-    end
-
-    subgraph Dialogs["Modals & Drawers"]
-        ITEM_MODAL["MenuItemModal<br/>(Modals.tsx)"]
-        VISIT_MODAL["VisitModal + Festive Wreath<br/>(Modals.tsx)"]
-        ORDER_DRW["OrderDrawer.tsx"]
-    end
-
-    subgraph Utils["Pure Logic & Engine Modules (src/utils/)"]
-        U_SNOW["snowfall.ts"]
-        U_INT["interactions.ts"]
-        U_AUD["christmasAudio.ts"]
-        U_GB["guestbook.ts"]
-        U_PC["postcard.ts"]
-        U_PCC["postcardCanvas.ts"]
-    end
-
-    APP --> Overlays
-    APP --> Sections
-    APP --> Dialogs
-
-    SNOW --> U_SNOW --> CANVAS
-    MUSIC --> U_AUD --> WEBAUDIO
-    MENU --> U_INT
-    ORDER_DRW --> U_INT
-    VISIT_MODAL --> U_INT
-    GB --> U_GB --> STORAGE
-    PC --> U_PC --> SHARE
-    PC --> U_PCC --> CANVAS
-    MEDIA --> HOOK
+```text
+                         ┌──────────────────────────────┐
+                         │         src/main.tsx         │
+                         └──────────────┬───────────────┘
+                                        ▼
+                         ┌──────────────────────────────┐
+                         │         src/App.tsx          │
+                         │ Global State · Lenis · GSAP  │
+                         └─┬────────────┼─────────────┬─┘
+                           │            │             │
+        ┌──────────────────┘            │             └──────────────────┐
+        ▼                               ▼                                ▼
+┌──────────────────────┐    ┌───────────────────────┐    ┌───────────────────────┐
+│   App Data & Hook    │    │  Single-Page Sections │    │   Overlays & Dialogs  │
+├──────────────────────┤    ├───────────────────────┤    ├───────────────────────┤
+│ • menu.ts            │    │ • Header.tsx          │    │ • SnowfallOverlay.tsx │
+│   (Items, Hours,     │    │ • HeroSection.tsx     │    │ • AmbientMusicToggle  │
+│    MERRY20 Promo)    │    │ • MenuSection.tsx     │    │ • MenuItemModal       │
+│ • usePrefers         │    │ • GiftSection.tsx     │    │   (Modals.tsx)        │
+│   ReducedMotion.ts   │    │ • ExperienceSection   │    │ • VisitModal + Wreath │
+│   └─► matchMedia API │    │ • GuestbookSection    │    │   (Modals.tsx)        │
+│                      │    │ • PostcardSection     │    │ • OrderDrawer.tsx     │
+│                      │    │ • FooterSection.tsx   │    │                       │
+└──────────────────────┘    └───────────┬───────────┘    └───────────┬───────────┘
+                                        │                            │
+                                        ▼                            ▼
+┌────────────────────────────────────────────────────────────────────────────────┐
+│                   PURE LOGIC & ENGINE MODULES (src/utils/)                     │
+├───────────────────┬───────────────────┬───────────────────┬────────────────────┤
+│ snowfall.ts       │ christmasAudio.ts │ guestbook.ts      │ postcard.ts        │
+│ interactions.ts   │ (Carol Engine)    │ (Carousel/Rating) │ postcardCanvas.ts  │
+└─────────┬─────────┴─────────┬─────────┴─────────┬─────────┴─────────┬──────────┘
+          │                   │                   │                   │
+          ▼                   ▼                   ▼                   ▼
+┌────────────────────────────────────────────────────────────────────────────────┐
+│                        BROWSER RUNTIME & NATIVE APIS                           │
+├───────────────────┬───────────────────┬───────────────────┬────────────────────┤
+│ Canvas 2D API     │ Web Audio API     │ localStorage      │ Web Share API      │
+│ (Snow + PNG)      │ (Osc + Convolver) │ (Guestbook)       │ Clipboard / URL    │
+└───────────────────┴───────────────────┴───────────────────┴────────────────────┘
 ```
 
 ### 2. User Journey & State Flow
 
-```mermaid
-flowchart LR
-    subgraph Discount["Holiday Gift Flow"]
-        G1["Scroll to #gift /<br/>Click Gift Box"] --> G2["Reveal MERRY20<br/>(20% OFF)"]
-        G2 --> G3["Toggle Apply to Menu<br/>(discountApplied = true)"]
-    end
+```text
+1. HOLIDAY GIFT FLOW
+┌──────────────────┐    ┌──────────────────────┐    ┌────────────────────────────┐
+│ Scroll to #gift  │───►│   Reveal MERRY20     │───►│  Toggle Apply to Menu      │
+│ / Click Gift Box │    │     (20% OFF)        │    │  (discountApplied = true)  │
+└──────────────────┘    └──────────────────────┘    └─────────────┬──────────────┘
+                                                                  │
+                    ┌─────────────────────────────────────────────┤
+                    │ Live 20% discount         Noted on booking  │
+                    ▼                                             ▼
+2. IN-CAFÉ ORDERING FLOW                               ┌─────────────────────────┐
+┌──────────────────┐    ┌──────────────────────┐       │ VisitModal              │
+│ Menu Card "Buy"  │───►│ Cart State Updated   │       │ (Date, Time, Party)     │
+│ / Modal "Buy Now"│    │ (cart: CartEntry[])  │       └────────────┬────────────┘
+└──────────────────┘    └──────────┬───────────┘                    ▼
+                                   ▼                   ┌─────────────────────────┐
+┌──────────────────┐    ┌──────────────────────┐       │ Festive Wreath & Wax    │
+│ Floating         │───►│ OrderDrawer          │       │ Seal Ticket Confirmed   │
+│ "View Order" Bar │    │ (Table # / Pickup)   │       └─────────────────────────┘
+└──────────────────┘    └──────────┬───────────┘
+                                   ▼
+                        ┌──────────────────────┐
+                        │ Order #104–#192      │
+                        │ Confirmed            │
+                        └──────────────────────┘
 
-    subgraph Order["In-Café Ordering Flow"]
-        O1["Menu Card Buy Button<br/>or Modal Buy Now"] --> O2["Cart State Updated<br/>(cart: CartEntry[])"]
-        O2 --> O3["Floating View Order Bar<br/>(Item Count + Total)"]
-        O3 --> O4["OrderDrawer<br/>(Table # or Counter Pickup)"]
-        O4 --> O5["Order #104–#192 Confirmed"]
-    end
-
-    subgraph Card["Postcard Sharing Flow"]
-        P1["Customize Scene,<br/>Stamp & Message"] --> P2{"Action"}
-        P2 -->|"Share"| P3["Build ?postcard=1 URL<br/>& Web Share / Copy"]
-        P2 -->|"Copy"| P4["Copy Formatted<br/>Greeting Text"]
-        P2 -->|"Save Card"| P5["Render 1200×740 PNG<br/>& Download"]
-        P3 --> P6["Recipient Opens Link →<br/>Hydrates & Scrolls to #postcard"]
-    end
-
-    G3 -->|"Live 20% discount"| O2
-    G3 -->|"Noted on booking"| R1["VisitModal →<br/>Festive Wreath Ticket"]
-    G3 -.->|"Optional invite strip"| P1
+3. POSTCARD SHARING FLOW  (Optional MERRY20 invite strip when revealed)
+┌──────────────────┐    ┌────────────────────────────────────────────────────────┐
+│ Customize Scene, │───►│ [Share]     Build ?postcard=1 URL & Web Share / Copy   │
+│ Stamp & Message  │    │             └─► Recipient link hydrates #postcard      │
+│                  │───►│ [Copy]      Copy formatted greeting text to clipboard  │
+│                  │───►│ [Save Card] Render 1200×740 PNG & download locally     │
+└──────────────────┘    └────────────────────────────────────────────────────────┘
 ```
 
 ### 3. Motion & Scroll-Reactive Audio Pipeline
 
-```mermaid
-flowchart LR
-    MM["prefers-reduced-motion"] -->|false| LENIS["Lenis Smooth Scroll<br/>(duration: 1.15s)"]
-    MM -->|true| NATIVE["Native Scroll<br/>& Static Snow Frame"]
-    LENIS -->|"gsap.ticker"| GSAP["GSAP + ScrollTrigger<br/>(Parallax, Reveals, Gift Timeline)"]
-    LENIS -->|"scroll event"| AUDIO["AmbientMusicToggle<br/>(deltaY >= 0.5px)"]
-    MODAL["Modal / Drawer Open"] -.->|"lenis.stop() / data-lenis-prevent"| LENIS
-
-    subgraph WebAudio["ChristmasAmbientEngine Signal Chain"]
-        direction LR
-        OSC["Oscillators<br/>(Celesta + Pad + Bell)"] --> FLT["Lowpass Filter"]
-        FLT --> DRY["Dry Bus (0.78)"]
-        FLT --> WET["Wet Bus (0.34)"] --> CONV["ConvolverNode<br/>(2.0s Warm Hall IR)"]
-        DRY --> COMP["DynamicsCompressor<br/>(-16 dB, 3:1)"]
-        CONV --> COMP
-        COMP --> GAIN["Master Gain<br/>(Fade In 0.12s / Out 0.22s)"]
-        GAIN --> OUT["AudioContext Destination"]
-    end
-
-    AUDIO -->|"Active scroll"| WebAudio
-    AUDIO -->|"Idle > 260ms"| GAIN
+```text
+MOTION & SCROLL PIPELINE
+┌─────────────────────────┐
+│ prefers-reduced-motion  │
+└──────┬───────────┬──────┘
+   true│           │false
+       ▼           ▼
+┌─────────────┐  ┌──────────────────────────┐  gsap.ticker  ┌────────────────────┐
+│Native Scroll│  │   Lenis Smooth Scroll    │──────────────►│ GSAP+ScrollTrigger │
+│& Static Snow│  │    (duration: 1.15s)     │               │ Parallax · Reveals │
+└─────────────┘  └───────┬──────────▲───────┘               │ Gift Timeline      │
+                         │          │                       └────────────────────┘
+            scroll event │          │ lenis.stop() / data-lenis-prevent
+      (deltaY >= 0.5px)  ▼          │
+             ┌──────────────────┐  ┌┴───────────────────────┐
+             │AmbientMusicToggle│  │ Modal / Drawer Open    │
+             └─────────┬────────┘  └────────────────────────┘
+                       │ Active scroll → play  |  Idle > 260ms → fade out
+                       ▼
+CHRISTMAS AMBIENT ENGINE (Web Audio API Signal Chain)
+┌──────────────┐   ┌──────────────┐   ┌────────────────┐   ┌─────────────────────┐
+│ Oscillators  │──►│Lowpass Filter│──►│ Dry Bus (0.78) │──►│ DynamicsCompressor  │
+│ Celesta · Pad│   └──────┬───────┘   └────────────────┘   │ (-16 dB, 3:1 ratio) │
+│ Bell Partials│          │           ┌────────────────┐   │                     │
+└──────────────┘          └──────────►│ Wet Bus (0.34) │──►│                     │
+                                      │► ConvolverNode │   └──────────┬──────────┘
+                                      │ (2.0s Hall IR) │              │
+                                      └────────────────┘              ▼
+                                                           ┌─────────────────────┐
+                                                           │     Master Gain     │
+                                                           │ In 0.12s / Out 0.22s│
+                                                           └──────────┬──────────┘
+                                                                      ▼
+                                                           ┌─────────────────────┐
+                                                           │    AudioContext     │
+                                                           │     Destination     │
+                                                           └─────────────────────┘
 ```
 
 ### 4. Z-Index Visual Layering Stack
@@ -200,18 +204,30 @@ Layer  z-index   Visual Role                                     Pointer Events
 
 ### Module Composition Chart
 
-```mermaid
-pie showData
-    title Source Files by Responsibility (35 App & Asset Files)
-    "UI Components (src/components/)" : 13
-    "Generated Images (src/assets/images/)" : 6
-    "Utility & Audio Modules (src/utils/)" : 6
-    "Unit Test Suites (*.test.ts)" : 5
-    "Core Shell (App, main, index.css)" : 3
-    "Data & Hooks (data/, hooks/)" : 2
+```text
+Source Files by Responsibility (35 App & Asset Files inside src/)
+───────────────────────────────────────────────────────────────────────────────
+UI Components (src/components/)       ██████████████████████████  13  (37.1%)
+Generated Images (src/assets/images/) ████████████                 6  (17.1%)
+Utility & Audio Modules (src/utils/)  ████████████                 6  (17.1%)
+Unit Test Suites (*.test.ts)          ██████████                   5  (14.3%)
+Core Shell (App, main, index.css)     ██████                       3   (8.6%)
+Data & Hooks (data/, hooks/)          ████                         2   (5.7%)
+───────────────────────────────────────────────────────────────────────────────
+Total                                 35 files                        (100.0%)
 ```
 
-*Note: Counted directly from `/src` (13 components + 6 images + 6 logic/canvas utilities + 5 `node:test` suites + 3 core shell files + 1 data file + 1 hook = 35 files inside `src/`).*
+| Category | Directory / Files | File Count | Share |
+| :--- | :--- | :---: | :---: |
+| **UI Components** | `src/components/` | **13** | `37.1%` |
+| **Generated Images** | `src/assets/images/` | **6** | `17.1%` |
+| **Utility & Audio Modules** | `src/utils/` (non-test `.ts`) | **6** | `17.1%` |
+| **Unit Test Suites** | `src/utils/*.test.ts` | **5** | `14.3%` |
+| **Core Shell** | `App.tsx`, `main.tsx`, `index.css` | **3** | `8.6%` |
+| **Data & Hooks** | `src/data/menu.ts`, `src/hooks/usePrefersReducedMotion.ts` | **2** | `5.7%` |
+| **Total** | **`src/`** | **35** | **`100.0%`** |
+
+*Note: Individual percentages are rounded to one decimal place.*
 
 ### Runtime Dependencies
 
