@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-pine-950: #06120e;
+  --color-pine-900: #071611;
+  --color-pine-800: #0b2018;
+  --color-pine-700: #102b21;
+  --color-pine-600: #173c2e;
+  --color-spruce-500: #2a6b4f;
+  --color-crimson-700: #70151b;
+  --color-crimson-600: #8f1d24;
+  --color-crimson-500: #a8242c;
+  --color-gold-500: #c89f2d;
+  --color-gold-400: #d9b54a;
+  --color-gold-300: #ebd07c;
+  --color-cream-100: #fbf7f0;
+  --color-cream-200: #f3ebdc;
+  --color-cream-300: #dfd5c3;
+  --color-cream-400: #b8ad9b;
+}
+
+@layer base {
+  html {
+    background-color: #071611;
+    color: #f7f1e5;
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    scroll-behavior: auto;
+  }
+
+  body {
+    overflow-x: clip;
+    min-height: 100vh;
+    background-color: #071611;
+    color: #f7f1e5;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    font-family: var(--font-sans);
+  }
+}
+
+/* Soft ambient fairy-light twinkle (compositor-only opacity/transform) */
+@keyframes twinkleSoft {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes scrollLinePulse {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes subtleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes festiveShimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes chimeBarPulse {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-twinkle {
+  animation: twinkleSoft var(--twinkle-duration, 4.2s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+.animate-scroll-line {
+  animation: scrollLinePulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-subtle-float {
+  animation: subtleFloat 6s ease-in-out infinite;
+}
+
+.animate-festive-shimmer {
+  animation: festiveShimmer 2.1s cubic-bezier(0.16, 1, 0.3, 1) 0.25s 1 forwards;
+}
+
+.animate-chime-bar-1 {
+  animation: chimeBarPulse 1.15s ease-in-out 0s infinite;
+}
+
+.animate-chime-bar-2 {
+  animation: chimeBarPulse 1.15s ease-in-out 0.28s infinite;
+}
+
+.animate-chime-bar-3 {
+  animation: chimeBarPulse 1.15s ease-in-out 0.56s infinite;
+}
+
+/* Hide visible scrollbars while preserving smooth mouse-wheel & touch scrolling */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Lenis recommended smoothing baseline */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .animate-twinkle,
+  .animate-scroll-line,
+  .animate-subtle-float,
+  .animate-chime-bar-1,
+  .animate-chime-bar-2,
+  .animate-chime-bar-3 {
+    animation: none !important;
+  }
+}

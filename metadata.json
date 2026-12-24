@@ -1,0 +1,6 @@
+{
+  "name": "Merry Christmas Café",
+  "description": "A magical winter-wonderland Christmas café landing page featuring seasonal drinks and pastries, continuous snowfall, smooth parallax storytelling, and a festive gift reveal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
